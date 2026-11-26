@@ -4,24 +4,36 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
+    "dev:nest": "tsx watch server/src/main.ts",
     "build": "next build --turbopack",
+    "build:nest": "tsc -p server/tsconfig.json",
     "start": "next start",
+    "start:nest": "node server/dist/server/src/main.js",
     "lint": "eslint"
   },
   "dependencies": {
     "@langchain/core": "^1.1.15",
     "@langchain/openai": "^1.2.2",
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/platform-express": "^11.2.12",
     "@prisma/client": "^6.16.2",
     "@xyflow/react": "^12.8.5",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "dotenv": "^18.0.10",
     "langchain": "^1.2.10",
     "next": "15.5.4",
     "openai": "^5.23.0",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
+    "@types/express": "^5.0.6",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -29,6 +41,7 @@
     "eslint-config-next": "15.5.4",
     "prisma": "^6.16.2",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

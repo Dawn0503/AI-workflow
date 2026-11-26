@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useState, use } from "react";
+import Link from "next/link";
 
 type Step = { 
   id: string; 
   status: string; 
   startedAt?: string; 
   finishedAt?: string; 
-  input?: any; 
-  output?: any; 
+  input?: unknown;
+  output?: unknown;
   error?: string | null; 
   nodeId: string 
 };
@@ -57,7 +58,7 @@ const getDuration = (start?: string, end?: string) => {
 };
 
 // JSON 格式化显示组件
-const JsonDisplay = ({ data, title }: { data: any; title: string }) => {
+const JsonDisplay = ({ data, title }: { data: unknown;title: string }) => {
   if (!data) return null;
   
   // 如果是字符串且看起来像JSON，尝试解析
@@ -141,9 +142,9 @@ export default function RunDetail({ params }: { params: Promise<{ id: string }> 
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <p className="text-gray-600 mb-4">运行记录不存在</p>
-          <a href="/workflows" className="text-blue-600 hover:text-blue-800 underline">
+          <Link href="/workflows" className="text-blue-600 hover:text-blue-800 underline">
             返回工作流列表
-          </a>
+          </Link>
         </div>
       </div>
     );
@@ -156,13 +157,13 @@ export default function RunDetail({ params }: { params: Promise<{ id: string }> 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
-              <a 
+              <Link
                 href="/workflows" 
                 className="text-blue-600 hover:text-blue-800 flex items-center space-x-2 transition-colors"
               >
                 <span>←</span>
                 <span>返回工作流</span>
-              </a>
+              </Link>
               <div className="h-6 border-l border-gray-300"></div>
               <h1 className="text-xl font-semibold text-gray-900">运行详情</h1>
             </div>
@@ -261,8 +262,8 @@ export default function RunDetail({ params }: { params: Promise<{ id: string }> 
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {step.input && <JsonDisplay data={step.input} title="输入数据" />}
-                    {step.output && <JsonDisplay data={step.output} title="输出结果" />}
+                    {step.input != null && <JsonDisplay data={step.input} title="输入数据" />}
+                    {step.output != null && <JsonDisplay data={step.output} title="输出结果" />}
                   </div>
                 )}
 

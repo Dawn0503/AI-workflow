@@ -9,16 +9,16 @@
 // ==========================================
 
 // 导入依赖
-import { prisma } from "@/lib/prisma";  // 数据库客户端
-import { getOpenAIClient } from "@/lib/openai";  // OpenAI 客户端
-import { ExecutionContext, interpolateTemplate, setByPath } from "@/lib/utils/interpolate";  // 模板插值工具
-import { Prisma } from "@prisma/client";  // Prisma 类型
+import { prisma } from "./prisma";  // 数据库客户端
+import { getOpenAIClient } from "./openai";  // OpenAI 客户端
+import { ExecutionContext, interpolateTemplate, setByPath } from "./utils/interpolate";  // 模板插值工具
+import { Prisma, PrismaClient } from "@prisma/client";  // Prisma 类型
 // LangChain 集成
-import { 
-  langchainChainOperator, 
-  langchainAgentOperator, 
-  langchainMemoryOperator 
-} from "@/lib/langchain";  // LangChain 节点操作器
+import {
+  langchainChainOperator,
+  langchainAgentOperator,
+  langchainMemoryOperator
+} from "./langchain";  // LangChain 节点操作器
 
 // ==========================================
 // 类型定义
@@ -181,7 +181,7 @@ operatorRegistry.register("input", async ({ context }) => ({
 operatorRegistry.register("openai.chat", async ({ node, context }) => {
   // 从节点配置中提取参数，使用默认值
   const config = node.config || {};
-  const model = String(config.model ?? "gpt-4o-mini");           // AI 模型名称
+  const model = String(config.model ?? process.env.OPENAI_MODEL ?? "gpt-4o-mini"); // AI 模型名称
   const system = config.system ? String(config.system) : "";     // 系统提示词
   const promptTemplate = config.promptTemplate ?? "";            // 提示模板
   const outputKey = String(config.outputKey ?? "ai_output");     // 输出键名
@@ -476,10 +476,12 @@ function topoSort(
 export async function executeWorkflow(params: {
   workflowId: string;        // 工作流 ID
   input?: ExecutionInput;    // 初始输入数据
+  db?: PrismaClient;         // 可由 NestJS 注入的数据库客户端
 }): Promise<{ runId: string }> {
-  
+  const database = params.db ?? prisma;
+
   // ========== 步骤1：加载工作流数据 ==========
-  const workflow = await prisma.workflow.findUnique({
+  const workflow = await database.workflow.findUnique({
     where: { id: params.workflowId },  // 按 ID 查询
     include: { 
       nodes: true,  // 包含所有节点
@@ -492,7 +494,7 @@ export async function executeWorkflow(params: {
 
   // ========== 步骤2：创建运行记录 ==========
   const inputData = (params.input ?? {}) as Prisma.InputJsonValue;
-  const run = await prisma.run.create({
+  const run = await database.run.create({
     data: {
       workflowId: workflow.id,           // 关联工作流
       status: "RUNNING",                 // 初始状态：运行中
@@ -527,7 +529,7 @@ export async function executeWorkflow(params: {
       const operator = operatorRegistry.get(node.type);
       
       // 创建步骤记录（记录节点执行详情）
-      const step = await prisma.step.create({
+      const step = await database.step.create({
         data: {
           runId: run.id,              // 关联运行记录
           nodeId: node.id,            // 关联节点
@@ -564,7 +566,7 @@ export async function executeWorkflow(params: {
         }
         
         // 更新步骤状态：执行成功
-        await prisma.step.update({
+        await database.step.update({
           where: { id: step.id },
           data: { 
             status: "SUCCEEDED",        // 状态：成功
@@ -576,7 +578,7 @@ export async function executeWorkflow(params: {
         // 节点执行失败：更新步骤状态
         // 提取错误信息：如果是 Error 对象则使用 message，否则转换为字符串
         const errorMessage = err instanceof Error ? err.message : String(err);
-        await prisma.step.update({
+        await database.step.update({
           where: { id: step.id },
           data: { 
             status: "FAILED",                        // 状态：失败
@@ -589,14 +591,14 @@ export async function executeWorkflow(params: {
       }
       
       // 更新运行记录的上下文（保存当前累积的所有数据）
-      await prisma.run.update({ 
+      await database.run.update({
         where: { id: run.id }, 
         data: { context: context as Prisma.InputJsonValue } 
       });
     }
 
     // ========== 步骤5：所有节点执行成功 ==========
-    await prisma.run.update({
+    await database.run.update({
       where: { id: run.id },
       data: { 
         status: "SUCCEEDED",         // 状态：执行成功
@@ -612,7 +614,7 @@ export async function executeWorkflow(params: {
     // ========== 步骤6：工作流执行失败 ==========
     // 提取错误信息：如果是 Error 对象则使用 message，否则转换为字符串
     const errorMessage = error instanceof Error ? error.message : String(error);
-    await prisma.run.update({
+    await database.run.update({
       where: { id: run.id },
       data: { 
         status: "FAILED",                      // 状态：执行失败

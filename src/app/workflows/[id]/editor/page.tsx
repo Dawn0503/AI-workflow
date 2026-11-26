@@ -16,13 +16,14 @@ import {
   NodeChange,
   EdgeChange,
   NodeTypes,
+  NodeProps,
   Handle,
   Position,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 // 自定义节点类型
-const CustomNode = ({ data, selected }: any) => {
+const CustomNode = ({ data, selected }: NodeProps) => {
   const getNodeColor = (type: string) => {
     switch (type) {
       case 'input': return '#4CAF50';
@@ -51,7 +52,7 @@ const CustomNode = ({ data, selected }: any) => {
       <Handle
         type="target"
         position={Position.Top}
-        style={{ background: getNodeColor(data.type) }}
+        style={{ background: getNodeColor(String(data.type)) }}
       />
       
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -60,15 +61,15 @@ const CustomNode = ({ data, selected }: any) => {
             width: '12px',
             height: '12px',
             borderRadius: '50%',
-            background: getNodeColor(data.type),
+            background: getNodeColor(String(data.type)),
           }}
         />
         <div>
           <div style={{ fontWeight: 600, fontSize: '14px' }}>
-            {data.label || data.type}
+            {String(data.label || data.type || '')}
           </div>
           <div style={{ fontSize: '12px', color: '#666' }}>
-            {data.type}
+            {String(data.type || '')}
           </div>
         </div>
       </div>
@@ -76,7 +77,7 @@ const CustomNode = ({ data, selected }: any) => {
       <Handle
         type="source"
         position={Position.Bottom}
-        style={{ background: getNodeColor(data.type) }}
+        style={{ background: getNodeColor(String(data.type)) }}
       />
     </div>
   );
@@ -90,9 +91,6 @@ const nodeTypes: NodeTypes = {
 const nodeTemplates = [
   { type: 'input', label: '输入节点', description: '工作流的起始点' },
   { type: 'openai.chat', label: 'AI对话', description: 'OpenAI GPT模型' },
-  { type: 'langchain.chain', label: 'LangChain链', description: 'LangChain顺序链' },
-  { type: 'langchain.agent', label: 'LangChain代理', description: 'LangChain智能代理' },
-  { type: 'langchain.memory', label: 'LangChain记忆', description: '对话历史管理' },
   { type: 'map.set', label: '设置变量', description: '存储上下文数据' },
   { type: 'http.request', label: 'HTTP请求', description: '调用外部API' },
 ];
@@ -107,7 +105,7 @@ type WorkflowData = {
     label?: string;
     positionX: number;
     positionY: number;
-    config: any;
+    config: unknown;
   }>;
   edges: Array<{
     id: string;
@@ -116,6 +114,13 @@ type WorkflowData = {
     label?: string;
   }>;
 };
+
+type ConfigPrimitive = string | number;
+
+function asNodeConfig(value: unknown): Record<string, ConfigPrimitive> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return value as Record<string, ConfigPrimitive>;
+}
 
 export default function WorkflowEditor() {
   const params = useParams();
@@ -231,7 +236,7 @@ export default function WorkflowEditor() {
   };
 
   // 更新节点配置
-  const updateNodeConfig = (path: string, value: any) => {
+  const updateNodeConfig = (path: string, value: unknown) => {
     if (!selectedNode) return;
 
     setNodes((nds) =>
@@ -242,7 +247,7 @@ export default function WorkflowEditor() {
         if (path === 'label') {
           updatedData.label = value;
         } else {
-          updatedData.config = { ...updatedData.config, [path]: value };
+          updatedData.config = { ...asNodeConfig(updatedData.config), [path]: value };
         }
 
         return { ...node, data: updatedData };
@@ -256,7 +261,7 @@ export default function WorkflowEditor() {
       if (path === 'label') {
         updatedData.label = value;
       } else {
-        updatedData.config = { ...updatedData.config, [path]: value };
+        updatedData.config = { ...asNodeConfig(updatedData.config), [path]: value };
       }
       return { ...prev, data: updatedData };
     });
@@ -318,6 +323,8 @@ export default function WorkflowEditor() {
     setEdges((eds) => eds.filter((e) => e.source !== selectedNode.id && e.target !== selectedNode.id));
     setSelectedNode(null);
   };
+
+  const selectedConfig = asNodeConfig(selectedNode?.data.config);
 
   if (loading) {
     return (
@@ -438,7 +445,7 @@ export default function WorkflowEditor() {
               </label>
               <input
                 type="text"
-                value={selectedNode.data.label || ''}
+                value={String(selectedNode.data.label || '')}
                 onChange={(e) => updateNodeConfig('label', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
@@ -449,7 +456,7 @@ export default function WorkflowEditor() {
                 节点类型
               </label>
               <div className="text-sm text-gray-600 bg-gray-50 px-3 py-2 rounded">
-                {selectedNode.data.type}
+                {String(selectedNode.data.type || '')}
               </div>
             </div>
 
@@ -463,7 +470,7 @@ export default function WorkflowEditor() {
                   <input
                     type="text"
                     placeholder="如: gpt-3.5-turbo"
-                    value={selectedNode.data.config.model || ''}
+                    value={selectedConfig.model || ''}
                     onChange={(e) => updateNodeConfig('model', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -475,7 +482,7 @@ export default function WorkflowEditor() {
                   </label>
                   <textarea
                     rows={3}
-                    value={selectedNode.data.config.system || ''}
+                    value={selectedConfig.system || ''}
                     onChange={(e) => updateNodeConfig('system', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -488,7 +495,7 @@ export default function WorkflowEditor() {
                   <textarea
                     rows={4}
                     placeholder="例如: 请总结以下内容: {{input}}"
-                    value={selectedNode.data.config.promptTemplate || ''}
+                    value={selectedConfig.promptTemplate || ''}
                     onChange={(e) => updateNodeConfig('promptTemplate', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -501,7 +508,7 @@ export default function WorkflowEditor() {
                   <input
                     type="text"
                     placeholder="如: summary"
-                    value={selectedNode.data.config.outputKey || ''}
+                    value={selectedConfig.outputKey || ''}
                     onChange={(e) => updateNodeConfig('outputKey', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -519,7 +526,7 @@ export default function WorkflowEditor() {
                   <input
                     type="text"
                     placeholder="如: result.data"
-                    value={selectedNode.data.config.key || ''}
+                    value={selectedConfig.key || ''}
                     onChange={(e) => updateNodeConfig('key', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -532,7 +539,7 @@ export default function WorkflowEditor() {
                   <textarea
                     rows={3}
                     placeholder="支持 {{variable}} 插值"
-                    value={selectedNode.data.config.valueTemplate || ''}
+                    value={selectedConfig.valueTemplate || ''}
                     onChange={(e) => updateNodeConfig('valueTemplate', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -550,7 +557,7 @@ export default function WorkflowEditor() {
                   <input
                     type="text"
                     placeholder="如: gpt-4o-mini"
-                    value={selectedNode.data.config.model || ''}
+                    value={selectedConfig.model || ''}
                     onChange={(e) => updateNodeConfig('model', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -563,7 +570,7 @@ export default function WorkflowEditor() {
                   <textarea
                     rows={3}
                     placeholder="可选，定义AI的角色"
-                    value={selectedNode.data.config.systemTemplate || ''}
+                    value={selectedConfig.systemTemplate || ''}
                     onChange={(e) => updateNodeConfig('systemTemplate', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -576,7 +583,7 @@ export default function WorkflowEditor() {
                   <textarea
                     rows={4}
                     placeholder="支持 {{variable}} 插值，例如: 请总结：{{text}}"
-                    value={selectedNode.data.config.promptTemplate || ''}
+                    value={selectedConfig.promptTemplate || ''}
                     onChange={(e) => updateNodeConfig('promptTemplate', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -592,7 +599,7 @@ export default function WorkflowEditor() {
                     min="0"
                     max="2"
                     placeholder="0.2"
-                    value={selectedNode.data.config.temperature || ''}
+                    value={selectedConfig.temperature || ''}
                     onChange={(e) => updateNodeConfig('temperature', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -605,7 +612,7 @@ export default function WorkflowEditor() {
                   <input
                     type="text"
                     placeholder="如: chain_output"
-                    value={selectedNode.data.config.outputKey || ''}
+                    value={selectedConfig.outputKey || ''}
                     onChange={(e) => updateNodeConfig('outputKey', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -623,7 +630,7 @@ export default function WorkflowEditor() {
                   <input
                     type="text"
                     placeholder="如: gpt-4o-mini"
-                    value={selectedNode.data.config.model || ''}
+                    value={selectedConfig.model || ''}
                     onChange={(e) => updateNodeConfig('model', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -636,7 +643,7 @@ export default function WorkflowEditor() {
                   <textarea
                     rows={4}
                     placeholder="Agent的任务描述，支持 {{variable}} 插值"
-                    value={selectedNode.data.config.promptTemplate || ''}
+                    value={selectedConfig.promptTemplate || ''}
                     onChange={(e) => updateNodeConfig('promptTemplate', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -649,7 +656,7 @@ export default function WorkflowEditor() {
                   <input
                     type="text"
                     placeholder="如: agent_output"
-                    value={selectedNode.data.config.outputKey || ''}
+                    value={selectedConfig.outputKey || ''}
                     onChange={(e) => updateNodeConfig('outputKey', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -665,7 +672,7 @@ export default function WorkflowEditor() {
                     操作类型
                   </label>
                   <select
-                    value={selectedNode.data.config.action || 'save'}
+                    value={selectedConfig.action || 'save'}
                     onChange={(e) => updateNodeConfig('action', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   >
@@ -681,13 +688,13 @@ export default function WorkflowEditor() {
                   <input
                     type="text"
                     placeholder="如: chat_history"
-                    value={selectedNode.data.config.memoryKey || ''}
+                    value={selectedConfig.memoryKey || ''}
                     onChange={(e) => updateNodeConfig('memoryKey', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
 
-                {selectedNode.data.config.action === 'save' && (
+                {selectedConfig.action === 'save' && (
                   <>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -696,7 +703,7 @@ export default function WorkflowEditor() {
                       <input
                         type="text"
                         placeholder="如: input 或 user_message"
-                        value={selectedNode.data.config.inputKey || ''}
+                        value={selectedConfig.inputKey || ''}
                         onChange={(e) => updateNodeConfig('inputKey', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                       />
@@ -709,7 +716,7 @@ export default function WorkflowEditor() {
                       <input
                         type="text"
                         placeholder="如: output 或 ai_response"
-                        value={selectedNode.data.config.outputKey || ''}
+                        value={selectedConfig.outputKey || ''}
                         onChange={(e) => updateNodeConfig('outputKey', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                       />
@@ -727,7 +734,7 @@ export default function WorkflowEditor() {
                     请求方法
                   </label>
                   <select
-                    value={selectedNode.data.config.method || 'GET'}
+                    value={selectedConfig.method || 'GET'}
                     onChange={(e) => updateNodeConfig('method', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   >
@@ -746,7 +753,7 @@ export default function WorkflowEditor() {
                   <input
                     type="text"
                     placeholder="https://api.example.com/data?q={{query}}"
-                    value={selectedNode.data.config.urlTemplate || ''}
+                    value={selectedConfig.urlTemplate || ''}
                     onChange={(e) => updateNodeConfig('urlTemplate', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
@@ -759,7 +766,7 @@ export default function WorkflowEditor() {
                   <textarea
                     rows={3}
                     placeholder="JSON格式，支持 {{variable}} 插值"
-                    value={selectedNode.data.config.bodyTemplate || ''}
+                    value={selectedConfig.bodyTemplate || ''}
                     onChange={(e) => updateNodeConfig('bodyTemplate', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />

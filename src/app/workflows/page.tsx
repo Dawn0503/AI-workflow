@@ -27,8 +27,8 @@ type Workflow = {
   description?: string | null;    // 工作流描述（可选）
   createdAt?: string;             // 创建时间（ISO 8601 格式字符串）
   updatedAt?: string;             // 更新时间（ISO 8601 格式字符串）
-  nodes?: any[];                  // 工作流包含的节点列表
-  edges?: any[];                  // 工作流包含的连接线列表
+  nodes?: unknown[];              // 工作流包含的节点列表
+  edges?: unknown[];              // 工作流包含的连接线列表
 };
 
 // ==========================================
@@ -373,7 +373,7 @@ export default function WorkflowsPage() {
             ========================================== */}
         {items.length > 0 && (
           <div className="mt-8 text-center text-gray-500 text-sm">
-            <p>💡 提示：点击工作流名称查看详情，点击"编辑"进入可视化编辑器</p>
+            <p>💡 提示：点击工作流名称查看详情，点击“编辑”进入可视化编辑器</p>
           </div>
         )}
       </div>

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 
 type Node = { 
   id: string; 
@@ -8,7 +9,7 @@ type Node = {
   label?: string | null; 
   positionX: number; 
   positionY: number; 
-  config: any 
+  config: unknown
 };
 
 type Edge = { 
@@ -68,7 +69,7 @@ export default function WorkflowDetail() {
     fetchWorkflow();
   }, [id]);
 
-  // 检查是否包含任何 AI 节点（包括 OpenAI 和 LangChain 节点）
+  // 检查是否包含可运行的 AI 节点
   const hasAINodes = useMemo(() => {
     if (!wf) return false;
     const aiNodeTypes = ["openai.chat", "langchain.chain", "langchain.agent"];
@@ -142,12 +143,12 @@ export default function WorkflowDetail() {
           <div className="text-gray-400 text-4xl mb-4">❌</div>
           <h2 className="text-xl font-semibold text-gray-900 mb-2">工作流不存在</h2>
           <p className="text-gray-600 mb-6">请检查链接是否正确</p>
-          <a 
+          <Link
             href="/workflows" 
             className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
           >
             返回工作流列表
-          </a>
+          </Link>
         </div>
       </div>
     );
@@ -160,13 +161,13 @@ export default function WorkflowDetail() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
-              <a 
+              <Link
                 href="/workflows" 
                 className="text-blue-600 hover:text-blue-800 flex items-center space-x-2 transition-colors"
               >
                 <span>←</span>
                 <span>返回工作流列表</span>
-              </a>
+              </Link>
               <div className="h-6 border-l border-gray-300"></div>
               <h1 className="text-xl font-semibold text-gray-900">工作流详情</h1>
             </div>
@@ -201,13 +202,13 @@ export default function WorkflowDetail() {
               </div>
               
               <div className="flex items-center space-x-3">
-                <a
+                <Link
                   href={`/workflows/${id}/editor`}
                   className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors flex items-center space-x-2"
                 >
                   <span>🎨</span>
                   <span>可视化编辑器</span>
-                </a>
+                </Link>
               </div>
             </div>
 
@@ -284,7 +285,7 @@ export default function WorkflowDetail() {
                 <div className="text-center py-8">
                   <div className="text-gray-400 text-2xl mb-2">🤖</div>
                   <p className="text-gray-600 mb-2">此工作流不包含AI节点</p>
-                  <p className="text-sm text-gray-500">添加AI对话节点或LangChain节点后即可运行</p>
+                  <p className="text-sm text-gray-500">添加AI对话节点后即可运行</p>
                 </div>
               ) : (
                 <div className="space-y-4">

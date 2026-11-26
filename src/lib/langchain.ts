@@ -10,8 +10,8 @@
 
 import { ChatOpenAI } from "@langchain/openai";
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
-import { interpolateTemplate } from "@/lib/utils/interpolate";
-import { NodeOperatorArgs, NodeOperatorResult } from "@/lib/engine";
+import { interpolateTemplate } from "./utils/interpolate";
+import type { NodeOperatorArgs, NodeOperatorResult } from "./engine";
 
 /**
  * 获取 LangChain ChatOpenAI 实例
@@ -33,7 +33,7 @@ function getChatModel(model?: string, temperature?: number): ChatOpenAI {
     apiKey: string;
     baseURL?: string;
   } = {
-    model: model || "gpt-4o-mini",
+    model: model || process.env.OPENAI_MODEL || "gpt-4o-mini",
     temperature: temperature ?? 0.2,
     apiKey: apiKey,
   };
@@ -73,7 +73,7 @@ export async function langchainChainOperator(
   const { node, context } = args;
   const config = node.config || {};
   
-  const model = String(config.model ?? "gpt-4o-mini");
+  const model = String(config.model ?? process.env.OPENAI_MODEL ?? "gpt-4o-mini");
   const temperature = config.temperature ? Number(config.temperature) : 0.2;
   const promptTemplate = config.promptTemplate ?? "";
   const systemTemplate = config.systemTemplate ?? "";
